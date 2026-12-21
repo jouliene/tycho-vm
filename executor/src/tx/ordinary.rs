@@ -996,6 +996,72 @@ mod tests {
     }
 
     #[test]
+    fn frozen_account_handles_shared_library_dict() -> Result<()> {
+        let params = make_default_params();
+        let config = make_default_config();
+        let library_root = Cell::empty_cell();
+
+        for public in [false, true] {
+            let library = SimpleLib {
+                public,
+                root: library_root.clone(),
+            };
+            let libraries = Dict::from_raw(Some(shared_dict_root(256, 24, &library)?));
+
+            let mut state = ExecutorState::new_active(
+                &params,
+                &config,
+                &MASTERCHAIN_ADDR,
+                Tokens::ZERO,
+                Cell::empty_cell(),
+                tvmasm!("ACCEPT"),
+            );
+            set_libraries(&mut state, libraries);
+            state.storage_stat = StorageInfo {
+                used: StorageUsed {
+                    bits: VarUint56::new(128),
+                    cells: VarUint56::new(1),
+                },
+                storage_extra: Default::default(),
+                last_paid: params.block_unixtime - 1000,
+                due_payment: Some(Tokens::new(
+                    2 * config.mc_gas_prices.freeze_due_limit as u128,
+                )),
+            };
+
+            let mut inspector = ExecutorInspector::default();
+            let info = state.run_ordinary_transaction(
+                false,
+                make_message(
+                    IntMsgInfo {
+                        src: MASTERCHAIN_ADDR.into(),
+                        dst: MASTERCHAIN_ADDR.into(),
+                        value: CurrencyCollection::new(1_000_000_000),
+                        bounce: true,
+                        ..Default::default()
+                    },
+                    None,
+                    None,
+                ),
+                Some(&mut inspector),
+            )?;
+
+            assert_eq!(
+                info.storage_phase.unwrap().status_change,
+                AccountStatusChange::Frozen
+            );
+            assert_eq!(state.end_status, AccountStatus::Frozen);
+            let removed = [library_root.clone()];
+            assert_public_libs_diff(
+                &inspector.public_libs_diff,
+                &[],
+                if public { &removed } else { &[] },
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
     fn unfrozen_account_adds_public_libs() -> Result<()> {
         let params = make_default_params();
         let config = make_default_config();

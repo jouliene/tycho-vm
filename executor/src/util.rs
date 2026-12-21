@@ -388,6 +388,20 @@ pub fn check_state_limits(
 
 type StateLibs = Dict<HashBytes, SimpleLib>;
 
+/// Visits public libraries without expanding a shared dictionary subtree.
+pub(crate) fn for_each_public_library(
+    libs: &StateLibs,
+    mut visit: impl FnMut(HashBytes, Cell),
+) -> anyhow::Result<()> {
+    for entry in libs.values().unique() {
+        let lib = entry?;
+        if lib.public {
+            visit(*lib.root.repr_hash(), lib.root);
+        }
+    }
+    Ok(())
+}
+
 pub const fn shift_ceil_price(value: u128) -> u128 {
     let r = value & 0xffff != 0;
     (value >> 16) + r as u128

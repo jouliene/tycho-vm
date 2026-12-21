@@ -10,8 +10,8 @@ use tycho_vm::{SafeRc, SmcInfoBase, Stack, Tuple, UnpackedInMsgSmcInfo, VmState,
 
 use crate::phase::receive::{MsgStateInit, ReceivedMessage};
 use crate::util::{
-    StateLimitsResult, check_state_limits_diff, new_varuint24_truncate, new_varuint56_truncate,
-    unlikely,
+    StateLimitsResult, check_state_limits_diff, for_each_public_library, new_varuint24_truncate,
+    new_varuint56_truncate, unlikely,
 };
 use crate::{ExecutorInspector, ExecutorState, PublicLibraryChange};
 
@@ -389,12 +389,9 @@ impl ExecutorState<'_> {
                 && self.orig_status == AccountStatus::Frozen
                 && let Some(diff) = inspector_public_libs_diff
             {
-                for entry in res.new_state.libraries.values() {
-                    let lib = entry?;
-                    if lib.public {
-                        diff.insert(*lib.root.repr_hash(), PublicLibraryChange::Add(lib.root));
-                    }
-                }
+                for_each_public_library(&res.new_state.libraries, |key, root| {
+                    diff.insert(key, PublicLibraryChange::Add(root));
+                })?;
             }
         }
 

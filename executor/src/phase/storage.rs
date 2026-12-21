@@ -3,6 +3,7 @@ use tycho_types::models::{AccountState, AccountStatus, AccountStatusChange, Stor
 use tycho_types::num::Tokens;
 
 use crate::phase::receive::ReceivedMessage;
+use crate::util::for_each_public_library;
 use crate::{ExecutorInspector, ExecutorState, PublicLibraryChange};
 
 /// Storage phase input context.
@@ -159,14 +160,11 @@ impl ExecutorState<'_> {
             && let AccountState::Active(state) = &self.state
             && let Some(inspector) = ctx.inspector
         {
-            for entry in state.libraries.values() {
-                let lib = entry?;
-                if lib.public {
-                    inspector
-                        .public_libs_diff
-                        .insert(*lib.root.repr_hash(), PublicLibraryChange::Remove);
-                }
-            }
+            for_each_public_library(&state.libraries, |key, _| {
+                inspector
+                    .public_libs_diff
+                    .insert(key, PublicLibraryChange::Remove);
+            })?;
         }
 
         // Adjust message value.

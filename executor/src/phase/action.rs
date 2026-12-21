@@ -15,7 +15,7 @@ use tycho_types::prelude::*;
 use crate::phase::receive::ReceivedMessage;
 use crate::util::{
     ExtStorageStat, StateLimitsResult, StorageStatLimits, check_rewrite_dst_addr,
-    check_rewrite_src_addr, check_state_limits, check_state_limits_diff,
+    check_rewrite_src_addr, check_state_limits, check_state_limits_diff, for_each_public_library,
 };
 use crate::{ExecutorInspector, ExecutorState, PublicLibraryChange};
 
@@ -355,25 +355,22 @@ impl ExecutorState<'_> {
             match apply_diff {
                 ApplyDiff::Skip => {}
                 ApplyDiff::Clear => {
-                    for entry in original_libs.values() {
-                        let lib = entry?;
-                        if lib.public {
-                            match inspector.public_libs_diff.entry(*lib.root.repr_hash()) {
-                                hash_map::Entry::Vacant(entry) => {
-                                    entry.insert(PublicLibraryChange::Remove);
-                                }
-                                hash_map::Entry::Occupied(entry) => match entry.get() {
-                                    PublicLibraryChange::Add(_) => {
-                                        // Library was added during unfreeze, so action phase just cancels this entry.
-                                        // (no visible public libraries diff)
-                                        entry.remove();
-                                    }
-                                    // We should not bee here, but its ok to leave it like this.
-                                    PublicLibraryChange::Remove => {}
-                                },
+                    for_each_public_library(&original_libs, |key, _| {
+                        match inspector.public_libs_diff.entry(key) {
+                            hash_map::Entry::Vacant(entry) => {
+                                entry.insert(PublicLibraryChange::Remove);
                             }
+                            hash_map::Entry::Occupied(entry) => match entry.get() {
+                                PublicLibraryChange::Add(_) => {
+                                    // Library was added during unfreeze, so action phase just cancels this entry.
+                                    // (no visible public libraries diff)
+                                    entry.remove();
+                                }
+                                // We should not bee here, but its ok to leave it like this.
+                                PublicLibraryChange::Remove => {}
+                            },
                         }
-                    }
+                    })?;
                 }
                 ApplyDiff::FromActions => {
                     for (key, lib) in diff {
