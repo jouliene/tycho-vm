@@ -16,7 +16,7 @@ arbitrary = "1"
 bitflags = "2.4"
 blake2 = "0.10.6"
 criterion = "0.8"
-curve25519-dalek = "4.1.3"
+curve25519-dalek = "5.1.0"
 darling = "0.21.1"
 dyn-clone = "1.0"
 hex = "0.4.3"
@@ -48,5 +48,5 @@ tycho-vm-proc = { path = "./vm-proc", version = "0.3.3" }
 
 [patch.crates-io]
 # Public audit release wiring; not intended for upstream.
-tycho-crypto = { git = "https://github.com/jouliene/tycho-crypto", rev = "2065336e1f897592d614ce418ea0e652a3400e10" }
-tycho-types = { git = "https://github.com/jouliene/tycho-types", rev = "d5683b9143e5398473004a36c63a10e218bb7ea7" }
+tycho-crypto = { git = "https://github.com/jouliene/tycho-crypto", rev = "68b157bacdb106e98ed71a1029fdfb1d2dae8af8" }
+tycho-types = { git = "https://github.com/jouliene/tycho-types", rev = "ff634c7119c68ad93aac18f63cb58b5544a1f7fb" }
