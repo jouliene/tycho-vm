@@ -49,4 +49,4 @@ tycho-vm-proc = { path = "./vm-proc", version = "0.3.3" }
 [patch.crates-io]
 # Public audit release wiring; not intended for upstream.
 tycho-crypto = { git = "https://github.com/jouliene/tycho-crypto", rev = "2065336e1f897592d614ce418ea0e652a3400e10" }
-tycho-types = { git = "https://github.com/jouliene/tycho-types", rev = "5ad3da0ad11f6bff02e4e27cac8bd928cf5d2b3f" }
+tycho-types = { git = "https://github.com/jouliene/tycho-types", rev = "d5683b9143e5398473004a36c63a10e218bb7ea7" }
